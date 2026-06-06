@@ -232,7 +232,7 @@
                 password: passwordInput.value
             };
 
-            fetch('/api/login', {
+            fetch('api/login', {
                 method: 'POST',
                 headers: {
                     'Content-Type': 'application/json'
@@ -250,7 +250,7 @@
             .then(data => {
                 submitBtn.innerHTML = '<i class="fa-solid fa-circle-check"></i> 验证成功！正在跳转...';
                 setTimeout(() => {
-                    window.location.href = '/';
+                    window.location.href = './';
                 }, 800);
             })
             .catch(err => {

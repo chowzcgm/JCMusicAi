@@ -393,7 +393,7 @@ document.addEventListener('DOMContentLoaded', () => {
         const formData = new FormData();
         formData.append('file', file);
         
-        fetch('/api/upload', {
+        fetch('api/upload', {
             method: 'POST',
             body: formData
         })
@@ -515,7 +515,7 @@ document.addEventListener('DOMContentLoaded', () => {
             final_bitrate: finalBitrateSelect.value
         };
 
-        fetch('/api/process', {
+        fetch('api/process', {
             method: 'POST',
             headers: {
                 'Content-Type': 'application/json'
@@ -584,10 +584,10 @@ document.addEventListener('DOMContentLoaded', () => {
 
     // 6. User Session and Logout Management
     function checkUserSession() {
-        fetch('/api/current_user')
+        fetch('api/current_user')
         .then(res => {
             if (!res.ok) {
-                window.location.href = '/login.html';
+                window.location.href = 'login.html';
                 throw new Error('Unauthorized');
             }
             return res.json();
@@ -607,9 +607,9 @@ document.addEventListener('DOMContentLoaded', () => {
     if (logoutBtn) {
         logoutBtn.onclick = () => {
             if (confirm('确定要退出登录吗？')) {
-                fetch('/api/logout', { method: 'POST' })
+                fetch('api/logout', { method: 'POST' })
                 .then(() => {
-                    window.location.href = '/login.html';
+                    window.location.href = 'login.html';
                 })
                 .catch(err => {
                     alert('退出登录失败，请重试');

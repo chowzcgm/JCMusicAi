@@ -24,11 +24,14 @@ ALLOWED_EXTENSIONS = {'mp3', 'wav', 'ogg', 'flac', 'm4a', 'aac'}
 def allowed_file(filename):
     return '.' in filename and filename.rsplit('.', 1)[1].lower() in ALLOWED_EXTENSIONS
 
-# MySQL Database Config
-DB_HOST = '127.0.0.1'
-DB_USER = 'root'
-DB_PASSWORD = ''
-DB_NAME = 'musicai'
+# MySQL Database Config (with db_config.py fallback)
+try:
+    from db_config import DB_HOST, DB_USER, DB_PASSWORD, DB_NAME
+except ImportError:
+    DB_HOST = '127.0.0.1'
+    DB_USER = 'root'
+    DB_PASSWORD = ''
+    DB_NAME = 'musicai'
 
 def init_db():
     # 1. Connect without database to ensure DB exists
@@ -168,7 +171,7 @@ def upload_file():
             'success': True,
             'original_name': file.filename,
             'filename': unique_name,
-            'url': f'/api/uploads/{unique_name}'
+            'url': f'api/uploads/{unique_name}'
         })
     return jsonify({'error': 'File type not allowed'}), 400
 
@@ -231,7 +234,7 @@ def process_audio():
         return jsonify({
             'success': True,
             'processed_filename': out_filename,
-            'url': f'/api/processed/{out_filename}'
+            'url': f'api/processed/{out_filename}'
         })
     except Exception as e:
         import traceback
