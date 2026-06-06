@@ -1,0 +1,7 @@
+__pycache__/
+uploads/
+processed/
+*.wav
+*.mp3
+.idea/
+.vscode/

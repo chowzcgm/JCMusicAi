@@ -1,0 +1,265 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>惟泽音乐（JCAI） - 登录</title>
+    <!-- Outfit Font -->
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <!-- FontAwesome for Premium Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- Custom Style (Shared design tokens) -->
+    <link rel="stylesheet" href="style.css">
+    <style>
+        body {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            min-height: 100vh;
+            margin: 0;
+            overflow: hidden;
+        }
+
+        .login-card {
+            width: 100%;
+            max-width: 420px;
+            padding: 2.5rem;
+            text-align: center;
+            animation: cardFadeIn 0.8s cubic-bezier(0.16, 1, 0.3, 1);
+        }
+
+        @keyframes cardFadeIn {
+            from {
+                opacity: 0;
+                transform: translateY(20px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .login-header {
+            margin-bottom: 2rem;
+        }
+
+        .login-logo {
+            font-size: 3rem;
+            background: linear-gradient(135deg, #a855f7 0%, #06b6d4 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            margin-bottom: 1rem;
+            display: inline-block;
+        }
+
+        .login-header h2 {
+            font-size: 1.5rem;
+            color: #f8fafc;
+            margin: 0 0 0.5rem 0;
+            font-weight: 600;
+        }
+
+        .login-header p {
+            color: #94a3b8;
+            margin: 0;
+            font-size: 0.9rem;
+        }
+
+        .form-group {
+            margin-bottom: 1.5rem;
+            text-align: left;
+            position: relative;
+        }
+
+        .form-group label {
+            display: block;
+            color: #cbd5e1;
+            font-size: 0.85rem;
+            margin-bottom: 0.5rem;
+            font-weight: 500;
+            padding-left: 0.25rem;
+        }
+
+        .input-wrapper {
+            position: relative;
+            display: flex;
+            align-items: center;
+        }
+
+        .input-wrapper i {
+            position: absolute;
+            left: 1rem;
+            color: #64748b;
+            font-size: 1rem;
+            transition: color 0.3s ease;
+        }
+
+        .form-control {
+            width: 100%;
+            background: rgba(15, 23, 42, 0.4);
+            border: 1px solid rgba(255, 255, 255, 0.08);
+            border-radius: 12px;
+            padding: 0.85rem 1rem 0.85rem 2.8rem;
+            color: #f8fafc;
+            font-family: 'Outfit', sans-serif;
+            font-size: 0.95rem;
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+            outline: none;
+            box-sizing: border-box;
+        }
+
+        .form-control:focus {
+            border-color: #a855f7;
+            background: rgba(15, 23, 42, 0.6);
+            box-shadow: 0 0 15px rgba(168, 85, 247, 0.15);
+        }
+
+        .form-control:focus + i {
+            color: #a855f7;
+        }
+
+        .btn-login {
+            width: 100%;
+            padding: 0.9rem;
+            font-size: 1rem;
+            font-weight: 600;
+            margin-top: 1rem;
+            letter-spacing: 0.5px;
+            box-shadow: 0 4px 20px rgba(168, 85, 247, 0.25);
+        }
+
+        .btn-login:hover {
+            box-shadow: 0 4px 25px rgba(168, 85, 247, 0.4);
+        }
+
+        .error-message {
+            background: rgba(239, 68, 68, 0.1);
+            border: 1px solid rgba(239, 68, 68, 0.2);
+            color: #fca5a5;
+            border-radius: 10px;
+            padding: 0.75rem 1rem;
+            font-size: 0.85rem;
+            margin-bottom: 1.5rem;
+            text-align: left;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            opacity: 0;
+            transform: scale(0.95);
+            transition: all 0.3s ease;
+            height: 0;
+            overflow: hidden;
+            margin-top: -0.5rem;
+        }
+
+        .error-message.show {
+            opacity: 1;
+            transform: scale(1);
+            height: auto;
+            margin-top: 0;
+            margin-bottom: 1.5rem;
+        }
+
+        .login-footer {
+            margin-top: 2rem;
+            font-size: 0.8rem;
+            color: #64748b;
+        }
+    </style>
+</head>
+<body>
+    <div class="background-glow"></div>
+    
+    <div class="login-card glass-card">
+        <div class="login-header">
+            <div class="login-logo" style="margin-bottom: 1.25rem;">
+                <img src="wzlogo.png" alt="惟泽音乐" style="height: 64px; width: auto; border-radius: 10px; display: inline-block;">
+            </div>
+            <h2>惟泽音乐 (JCAI)</h2>
+            <p>请输入管理员凭据以登录系统</p>
+        </div>
+
+        <div class="error-message" id="error_container">
+            <i class="fa-solid fa-triangle-exclamation"></i>
+            <span id="error_text">用户名或密码错误</span>
+        </div>
+
+        <form id="login_form">
+            <div class="form-group">
+                <label for="username">用户名</label>
+                <div class="input-wrapper">
+                    <input type="text" id="username" class="form-control" placeholder="输入您的用户名" required autocomplete="username">
+                    <i class="fa-solid fa-user"></i>
+                </div>
+            </div>
+
+            <div class="form-group">
+                <label for="password">密码</label>
+                <div class="input-wrapper">
+                    <input type="password" id="password" class="form-control" placeholder="输入密码" required autocomplete="current-password">
+                    <i class="fa-solid fa-lock"></i>
+                </div>
+            </div>
+
+            <button type="submit" class="btn btn-primary btn-login" id="submit_btn">
+                <i class="fa-solid fa-right-to-bracket"></i> 安全登录
+            </button>
+        </form>
+
+        <div class="login-footer">
+            Amsun AI 音频净化分析系统 &copy; 2026
+        </div>
+    </div>
+
+    <script>
+        const form = document.getElementById('login_form');
+        const usernameInput = document.getElementById('username');
+        const passwordInput = document.getElementById('password');
+        const submitBtn = document.getElementById('submit_btn');
+        const errorContainer = document.getElementById('error_container');
+        const errorText = document.getElementById('error_text');
+
+        form.addEventListener('submit', (e) => {
+            e.preventDefault();
+            
+            // Clear error state
+            errorContainer.classList.remove('show');
+            submitBtn.disabled = true;
+            submitBtn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> 正在安全验证...';
+
+            const payload = {
+                username: usernameInput.value.trim(),
+                password: passwordInput.value
+            };
+
+            fetch('/api/login', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json'
+                },
+                body: JSON.stringify(payload)
+            })
+            .then(res => {
+                if (!res.ok) {
+                    return res.json().then(errData => {
+                        throw new Error(errData.error || '登录失败');
+                    });
+                }
+                return res.json();
+            })
+            .then(data => {
+                submitBtn.innerHTML = '<i class="fa-solid fa-circle-check"></i> 验证成功！正在跳转...';
+                setTimeout(() => {
+                    window.location.href = '/';
+                }, 800);
+            })
+            .catch(err => {
+                submitBtn.disabled = false;
+                submitBtn.innerHTML = '<i class="fa-solid fa-right-to-bracket"></i> 安全登录';
+                errorText.textContent = err.message;
+                errorContainer.classList.add('show');
+            });
+        });
+    </script>
+</body>
+</html>

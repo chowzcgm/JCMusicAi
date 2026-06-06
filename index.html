@@ -1,0 +1,412 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>惟泽音乐（JCAI） - 歌曲过审与音质优化工具</title>
+    <!-- Outfit Font -->
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <!-- FontAwesome for Premium Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- Custom Style -->
+    <link rel="stylesheet" href="style.css">
+    <!-- WaveSurfer.js for Audio Waveforms -->
+    <script src="https://unpkg.com/wavesurfer.js@7.7.15/dist/wavesurfer.min.js"></script>
+</head>
+<body>
+    <div class="background-glow"></div>
+    <div class="app-container">
+        
+        <!-- Header -->
+        <header class="app-header">
+            <div class="logo">
+                <img src="wzlogo.png" alt="惟泽音乐" style="height: 40px; width: auto; border-radius: 6px; display: block;">
+                <h1>惟泽音乐 <span>JCAI V1.0</span></h1>
+            </div>
+            <div class="header-right">
+                <div class="user-badge" id="user_badge" style="display: flex; align-items: center; gap: 0.5rem; background: rgba(168, 85, 247, 0.15); border: 1px solid rgba(168, 85, 247, 0.2); padding: 0.4rem 0.8rem; border-radius: 8px; font-size: 0.85rem; color: #d8b4fe;">
+                    <i class="fa-solid fa-user-shield"></i>
+                    <span id="logged_username">管理员</span>
+                </div>
+                <button class="btn btn-text logout-btn" id="logout_btn" style="background: none; border: none; color: #94a3b8; cursor: pointer; display: flex; align-items: center; gap: 0.4rem; font-size: 0.85rem; font-weight: 500; transition: color 0.3s ease; padding: 0.4rem 0.6rem;">
+                    <i class="fa-solid fa-right-from-bracket"></i> 退出登录
+                </button>
+                <div class="server-status">
+                    <span class="status-indicator online"></span>
+                    <span>本地服务已联机</span>
+                </div>
+            </div>
+        </header>
+
+        <!-- Main Dashboard -->
+        <main class="dashboard-grid">
+            
+            <!-- Sidebar: Parameters Control -->
+            <section class="control-panel glass-card">
+                <div class="panel-header">
+                    <i class="fa-solid fa-sliders"></i>
+                    <h2>核心净化与效果参数</h2>
+                </div>
+                
+                <div class="scrollable-content">
+                    
+                    <!-- Watermark Eraser -->
+                    <div class="control-group">
+                        <div class="group-header">
+                            <div class="title-with-icon">
+                                <i class="fa-solid fa-circle-nodes icon-purple"></i>
+                                <span class="group-title">AI 原标签净化与神经网络去水印</span>
+                            </div>
+                            <label class="switch">
+                                <input type="checkbox" id="watermark_eraser" checked>
+                                <span class="slider-round"></span>
+                            </label>
+                        </div>
+                        <p class="group-desc">高低通滤波过滤AI高频特征，加入相位调制打碎Suno/Udio指纹。</p>
+                        <div class="slider-container" id="eraser_intensity_container">
+                            <div class="slider-labels">
+                                <span>净化强度:</span>
+                                <span class="val-display" id="eraser_intensity_val">0.5</span>
+                            </div>
+                            <input type="range" id="eraser_intensity" min="0.1" max="1.0" step="0.1" value="0.5">
+                        </div>
+                    </div>
+
+                    <!-- Speed & Pitch Shift (Alters carrier frequencies) -->
+                    <div class="control-group">
+                        <div class="group-header-simple">
+                            <i class="fa-solid fa-gauge-high icon-blue"></i>
+                            <span class="group-title">音高与速度微变 (过审核心)</span>
+                        </div>
+                        <p class="group-desc">利用高保真重采样微调音速与音高。支持加速与减速，这会让所有水印载体频率偏移，彻底失效。</p>
+                        <div class="slider-container">
+                            <div class="slider-labels">
+                                <span>速度/音高变动:</span>
+                                <span class="val-display" id="speed_shift_val">+1.5%</span>
+                            </div>
+                            <input type="range" id="speed_shift" min="0.96" max="1.04" step="0.005" value="1.015">
+                        </div>
+                    </div>
+
+                    <!-- Gain Humanizer (Dynamic Volume LFO) -->
+                    <div class="control-group">
+                        <div class="group-header">
+                            <div class="title-with-icon">
+                                <i class="fa-solid fa-volume-off icon-pink"></i>
+                                <span class="group-title">音量动态律动 (动态过审)</span>
+                            </div>
+                            <label class="switch">
+                                <input type="checkbox" id="gain_humanizer" checked>
+                                <span class="slider-round"></span>
+                            </label>
+                        </div>
+                        <p class="group-desc">用慢速随机LFO微调音量(±0.8dB)。模拟真人歌手的情感强弱起伏，破坏AI死板的平坦动态特征。</p>
+                        <div class="slider-container" id="gain_intensity_container">
+                            <div class="slider-labels">
+                                <span>律动幅度:</span>
+                                <span class="val-display" id="gain_intensity_val">0.5</span>
+                            </div>
+                            <input type="range" id="gain_intensity" min="0.1" max="1.0" step="0.1" value="0.5">
+                        </div>
+                    </div>
+
+                    <!-- Temporal Grid De-alignment (Organic Tempo Drift) -->
+                    <div class="control-group">
+                        <div class="group-header">
+                            <div class="title-with-icon">
+                                <i class="fa-solid fa-clock icon-cyan"></i>
+                                <span class="group-title">时序网格去对齐 (过审核心)</span>
+                            </div>
+                            <label class="switch">
+                                <input type="checkbox" id="temporal_drift" checked>
+                                <span class="slider-round"></span>
+                            </label>
+                        </div>
+                        <p class="group-desc">应用极慢的有机速度微漂移（非周期性 LFO）。打碎AI固有的刚性时间网格，阻断时序检测分类器。</p>
+                        <div class="slider-container" id="drift_intensity_container">
+                            <div class="slider-labels">
+                                <span>时序漂移强度:</span>
+                                <span class="val-display" id="drift_intensity_val">0.5</span>
+                            </div>
+                            <input type="range" id="drift_intensity" min="0.1" max="1.0" step="0.1" value="0.5">
+                        </div>
+                    </div>
+
+                    <!-- Singer Humanizer -->
+                    <div class="control-group">
+                        <div class="group-header">
+                            <div class="title-with-icon">
+                                <i class="fa-solid fa-microphone-lines icon-pink"></i>
+                                <span class="group-title">AI 转真人饱和度模拟</span>
+                            </div>
+                            <label class="switch">
+                                <input type="checkbox" id="singer_humanizer" checked>
+                                <span class="slider-round"></span>
+                            </label>
+                        </div>
+                        <p class="group-desc">引入电子管模拟温和饱和度，增加人声谐波，掩盖AI数字电音感。</p>
+                        <div class="slider-container" id="saturation_drive_container">
+                            <div class="slider-labels">
+                                <span>饱和度激励驱动:</span>
+                                <span class="val-display" id="saturation_drive_val">1.3</span>
+                            </div>
+                            <input type="range" id="saturation_drive" min="1.0" max="3.0" step="0.1" value="1.3">
+                        </div>
+                    </div>
+
+                    <!-- High Frequency Exciter -->
+                    <div class="control-group">
+                        <div class="group-header">
+                            <div class="title-with-icon">
+                                <i class="fa-solid fa-music icon-yellow"></i>
+                                <span class="group-title">高频谐波激励器</span>
+                            </div>
+                            <label class="switch">
+                                <input type="checkbox" id="high_exciter" checked>
+                                <span class="slider-round"></span>
+                            </label>
+                        </div>
+                        <p class="group-desc">补偿高通滤波带来的音质损耗，注入温暖原声高频激励，去除杂音和数字雾。</p>
+                        <div class="slider-container" id="high_exciter_db_container">
+                            <div class="slider-labels">
+                                <span>高频增益:</span>
+                                <span class="val-display" id="high_exciter_db_val">2.0 dB</span>
+                            </div>
+                            <input type="range" id="high_exciter_db" min="0.0" max="5.0" step="0.5" value="2.0">
+                        </div>
+                    </div>
+
+                    <!-- Bass Booster -->
+                    <div class="control-group">
+                        <div class="group-header">
+                            <div class="title-with-icon">
+                                <i class="fa-solid fa-wave-square icon-blue"></i>
+                                <span class="group-title">低频增强处理器</span>
+                            </div>
+                            <label class="switch">
+                                <input type="checkbox" id="bass_booster" checked>
+                                <span class="slider-round"></span>
+                            </label>
+                        </div>
+                        <p class="group-desc">针对808鼓组和Bass进行次低频饱和激励，增强音乐弹性和厚度。</p>
+                        <div class="slider-container" id="bass_boost_db_container">
+                            <div class="slider-labels">
+                                <span>低音增益:</span>
+                                <span class="val-display" id="bass_boost_db_val">2.5 dB</span>
+                            </div>
+                            <input type="range" id="bass_boost_db" min="0.0" max="6.0" step="0.5" value="2.5">
+                        </div>
+                    </div>
+
+                    <!-- Stereo Widener -->
+                    <div class="control-group">
+                        <div class="group-header">
+                            <div class="title-with-icon">
+                                <i class="fa-solid fa-arrows-left-right icon-cyan"></i>
+                                <span class="group-title">智能母带声场扩展</span>
+                            </div>
+                            <label class="switch">
+                                <input type="checkbox" id="stereo_widener" checked>
+                                <span class="slider-round"></span>
+                            </label>
+                        </div>
+                        <p class="group-desc">将中高频声场在立体声中外拓，拓宽混音，营造专业发行级听感。</p>
+                        <div class="slider-container" id="stereo_width_container">
+                            <div class="slider-labels">
+                                <span>声场宽度:</span>
+                                <span class="val-display" id="stereo_width_val">1.25</span>
+                            </div>
+                            <input type="range" id="stereo_width" min="1.0" max="1.5" step="0.05" value="1.25">
+                        </div>
+                    </div>
+
+                    <!-- Noise Masking -->
+                    <div class="control-group">
+                        <div class="group-header">
+                            <div class="title-with-icon">
+                                <i class="fa-solid fa-wind icon-orange"></i>
+                                <span class="group-title">模拟底噪频谱干扰</span>
+                            </div>
+                            <label class="switch">
+                                <input type="checkbox" id="noise_mask" checked>
+                                <span class="slider-round"></span>
+                            </label>
+                        </div>
+                        <p class="group-desc">注入人耳几乎不可查觉的粉红噪音，干扰光谱检测器（破坏其纹理）。</p>
+                        <div class="slider-row">
+                            <div class="selector-container">
+                                <label for="noise_type">底噪类型:</label>
+                                <select id="noise_type">
+                                    <option value="pink">粉红噪音 (Pink)</option>
+                                    <option value="white">白噪音 (White)</option>
+                                </select>
+                            </div>
+                        </div>
+                        <div class="slider-container" id="noise_volume_container">
+                            <div class="slider-labels">
+                                <span>噪声强度:</span>
+                                <span class="val-display" id="noise_volume_val">0.002</span>
+                            </div>
+                            <input type="range" id="noise_volume" min="0.0005" max="0.008" step="0.0005" value="0.002">
+                        </div>
+                    </div>
+
+                    <!-- Double Transcoding -->
+                    <div class="control-group">
+                        <div class="group-header">
+                            <div class="title-with-icon">
+                                <i class="fa-solid fa-arrows-spin icon-green"></i>
+                                <span class="group-title">中间件双重有损重编码</span>
+                            </div>
+                            <label class="switch">
+                                <input type="checkbox" id="transcode_mp3" checked>
+                                <span class="slider-round"></span>
+                            </label>
+                        </div>
+                        <p class="group-desc">（高度推荐）处理时先压缩为中等码率MP3以完全打碎相位水印，再导回处理。</p>
+                        <div class="slider-row" id="mp3_bitrate_container">
+                            <div class="selector-container">
+                                <label for="mp3_bitrate">中间重编码码率:</label>
+                                <select id="mp3_bitrate">
+                                    <option value="128k">128 kbps (重度破坏)</option>
+                                    <option value="192k" selected>192 kbps (标准推荐)</option>
+                                    <option value="256k">256 kbps (保留更多细节)</option>
+                                </select>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Output settings -->
+                    <div class="control-group output-group">
+                        <div class="group-header-simple">
+                            <i class="fa-solid fa-file-export icon-yellow"></i>
+                            <span class="group-title">最终导出设置</span>
+                        </div>
+                        <div class="output-settings-grid">
+                            <div class="selector-container">
+                                <label for="out_format">导出格式:</label>
+                                <select id="out_format">
+                                    <option value="mp3" selected>MP3</option>
+                                    <option value="wav">WAV</option>
+                                </select>
+                            </div>
+                            <div class="selector-container" id="final_bitrate_container">
+                                <label for="final_bitrate">导出码率:</label>
+                                <select id="final_bitrate">
+                                    <option value="320k" selected>320 kbps (最高品质)</option>
+                                    <option value="256k">256 kbps</option>
+                                    <option value="192k">192 kbps</option>
+                                </select>
+                            </div>
+                        </div>
+                    </div>
+
+                </div>
+            </section>
+
+            <!-- Working Area: File Upload & Visualization -->
+            <section class="workspace-panel">
+                
+                <!-- Upload Card -->
+                <div class="glass-card upload-card" id="drop_zone">
+                    <input type="file" id="file_input" accept=".mp3,.wav,.ogg,.flac,.m4a,.aac" style="display: none;">
+                    <div class="upload-content">
+                        <i class="fa-solid fa-cloud-arrow-up upload-icon"></i>
+                        <h3>将音频拖拽到此处，或<span>点击浏览</span></h3>
+                        <p>支持 MP3, WAV, FLAC, M4A 等格式</p>
+                    </div>
+                </div>
+
+                <!-- Processing & Players Card -->
+                <div class="glass-card details-card hidden" id="workspace_details">
+                    <div class="song-info-header">
+                        <div class="song-title-wrap">
+                            <i class="fa-solid fa-music music-note-icon"></i>
+                            <div>
+                                <h3 id="current_song_name">加载的音轨.mp3</h3>
+                                <p id="current_song_size">大小: 0.0 MB</p>
+                            </div>
+                        </div>
+                        <button class="btn btn-primary" id="process_btn">
+                            <i class="fa-solid fa-bolt"></i> 一键净化与过审处理
+                        </button>
+                    </div>
+
+                    <!-- Visualizers -->
+                    <div class="visualizer-container">
+                        
+                        <!-- Original Waveform -->
+                        <div class="waveform-block">
+                            <div class="waveform-title">
+                                <span class="badge badge-original">原始音频</span>
+                                <span class="playback-time" id="time_original">0:00 / 0:00</span>
+                            </div>
+                            <div id="waveform_original" class="waveform-render"></div>
+                            <div class="waveform-controls">
+                                <button class="btn-icon" id="play_original_btn"><i class="fa-solid fa-play"></i></button>
+                                <span class="wave-name">原音听感 & 频谱指纹分析</span>
+                            </div>
+                        </div>
+
+                        <!-- Processed Waveform -->
+                        <div class="waveform-block disabled" id="processed_block">
+                            <div class="waveform-title">
+                                <span class="badge badge-processed">净化后音频</span>
+                                <span class="playback-time" id="time_processed">0:00 / 0:00</span>
+                            </div>
+                            <div id="waveform_processed" class="waveform-render"></div>
+                            <div class="waveform-controls">
+                                <button class="btn-icon" id="play_processed_btn"><i class="fa-solid fa-play"></i></button>
+                                <span class="wave-name">过审级无水印频谱</span>
+                            </div>
+                        </div>
+
+                    </div>
+
+                    <!-- Sync controls -->
+                    <div class="sync-bar hidden" id="sync_bar">
+                        <button class="btn btn-secondary" id="sync_play_btn">
+                            <i class="fa-solid fa-forward-step"></i> 同步对比播放 (Original vs Processed)
+                        </button>
+                        <div class="volume-container">
+                            <i class="fa-solid fa-volume-high"></i>
+                            <input type="range" id="master_volume" min="0" max="1" step="0.05" value="0.8">
+                        </div>
+                    </div>
+
+                    <!-- Export Success Panel -->
+                    <div class="success-panel hidden" id="success_panel">
+                        <div class="success-header">
+                            <i class="fa-solid fa-circle-check success-icon"></i>
+                            <div>
+                                <h4>音频净化与去水印处理完成！</h4>
+                                <p>AI特征指纹已打碎，原标签已净化，低频及空间得到提升。</p>
+                            </div>
+                        </div>
+                        <div class="success-actions">
+                            <a href="#" class="btn btn-download" id="download_link" download>
+                                <i class="fa-solid fa-download"></i> 立即下载净化版本
+                            </a>
+                            <button class="btn btn-text" id="reset_btn">处理下一首</button>
+                        </div>
+                    </div>
+
+                </div>
+
+                <!-- Processing Overlay -->
+                <div class="processing-overlay hidden" id="processing_overlay">
+                    <div class="loader-wrap">
+                        <div class="glowing-spinner"></div>
+                        <h3>正在重构音频频谱...</h3>
+                        <p id="progress_step">正在执行高低通特征净化...</p>
+                    </div>
+                </div>
+
+            </section>
+
+        </main>
+    </div>
+    <!-- App Script -->
+    <script src="app.js"></script>
+</body>
+</html>
