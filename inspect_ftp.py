@@ -1,8 +1,9 @@
+import os
 from ftplib import FTP
 
-FTP_HOST = "101.33.253.150"
-FTP_USER = "jason"
-FTP_PASS = "gyjk20240101"
+FTP_HOST = os.environ.get("FTP_HOST", "your.ftp.server.com")
+FTP_USER = os.environ.get("FTP_USER", "ftp_username")
+FTP_PASS = os.environ.get("FTP_PASS", "ftp_password")
 
 print("=== FTP Directory Inspector ===")
 ftp = FTP(FTP_HOST)
@@ -15,13 +16,13 @@ try:
         print(ftp.nlst())
     except Exception as e:
         print("NLST failed:", e)
-        
+
     print("\nListing root detailed contents (DIR):")
     try:
         ftp.dir()
     except Exception as e:
         print("DIR failed:", e)
-        
+
 except Exception as e:
     print("Error:", e)
 finally:

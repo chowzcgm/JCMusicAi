@@ -1,7 +1,30 @@
+# Python
 __pycache__/
+*.py[cod]
+*.egg-info/
+dist/
+build/
+
+# Virtual environment
+venv/
+.env
+
+# Upload / Processed audio files
 uploads/
 processed/
 *.wav
 *.mp3
+
+# IDE
 .idea/
 .vscode/
+
+# Local database config (contains credentials)
+db_config.py
+
+# Debug & temp files
+debug_log.txt
+clean_v1_doc.txt
+clean_v3_doc.txt
+story_v1.txt
+story_v3.txt

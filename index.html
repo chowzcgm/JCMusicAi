@@ -21,16 +21,9 @@
         <header class="app-header">
             <div class="logo">
                 <img src="wzlogo.png" alt="惟泽音乐工作室" style="height: 40px; width: auto; border-radius: 6px; display: block;">
-                <h1>惟泽音乐工作室 <span>JCAI V1.0</span></h1>
+                <h1>惟泽音乐工作室 <span>JCAI V3.0</span></h1>
             </div>
             <div class="header-right">
-                <div class="user-badge" id="user_badge" style="display: flex; align-items: center; gap: 0.5rem; background: rgba(168, 85, 247, 0.15); border: 1px solid rgba(168, 85, 247, 0.2); padding: 0.4rem 0.8rem; border-radius: 8px; font-size: 0.85rem; color: #d8b4fe;">
-                    <i class="fa-solid fa-user-shield"></i>
-                    <span id="logged_username">管理员</span>
-                </div>
-                <button class="btn btn-text logout-btn" id="logout_btn" style="background: none; border: none; color: #94a3b8; cursor: pointer; display: flex; align-items: center; gap: 0.4rem; font-size: 0.85rem; font-weight: 500; transition: color 0.3s ease; padding: 0.4rem 0.6rem;">
-                    <i class="fa-solid fa-right-from-bracket"></i> 退出登录
-                </button>
                 <div class="server-status">
                     <span class="status-indicator online"></span>
                     <span>本地服务已联机</span>
@@ -43,9 +36,14 @@
             
             <!-- Sidebar: Parameters Control -->
             <section class="control-panel glass-card">
-                <div class="panel-header">
-                    <i class="fa-solid fa-sliders"></i>
-                    <h2>核心净化与效果参数</h2>
+                <div class="panel-header" style="justify-content: space-between; width: 100%;">
+                    <div style="display: flex; align-items: center; gap: 10px;">
+                        <i class="fa-solid fa-sliders"></i>
+                        <h2>核心净化与效果参数</h2>
+                    </div>
+                    <button class="btn btn-secondary" id="reset_params_btn" style="padding: 5px 10px; font-size: 12px; border-radius: 8px; gap: 4px;">
+                        <i class="fa-solid fa-rotate-left"></i> 重置参数
+                    </button>
                 </div>
                 
                 <div class="scrollable-content">
@@ -66,9 +64,9 @@
                         <div class="slider-container" id="eraser_intensity_container">
                             <div class="slider-labels">
                                 <span>净化强度:</span>
-                                <span class="val-display" id="eraser_intensity_val">0.5</span>
+                                <span class="val-display" id="eraser_intensity_val">0.7</span>
                             </div>
-                            <input type="range" id="eraser_intensity" min="0.1" max="1.0" step="0.1" value="0.5">
+                            <input type="range" id="eraser_intensity" min="0.1" max="1.0" step="0.1" value="0.7">
                         </div>
                     </div>
 
@@ -104,9 +102,9 @@
                         <div class="slider-container" id="gain_intensity_container">
                             <div class="slider-labels">
                                 <span>律动幅度:</span>
-                                <span class="val-display" id="gain_intensity_val">0.5</span>
+                                <span class="val-display" id="gain_intensity_val">0.6</span>
                             </div>
-                            <input type="range" id="gain_intensity" min="0.1" max="1.0" step="0.1" value="0.5">
+                            <input type="range" id="gain_intensity" min="0.1" max="1.0" step="0.1" value="0.6">
                         </div>
                     </div>
 
@@ -126,9 +124,31 @@
                         <div class="slider-container" id="drift_intensity_container">
                             <div class="slider-labels">
                                 <span>时序漂移强度:</span>
-                                <span class="val-display" id="drift_intensity_val">0.5</span>
+                                <span class="val-display" id="drift_intensity_val">0.7</span>
                             </div>
-                            <input type="range" id="drift_intensity" min="0.1" max="1.0" step="0.1" value="0.5">
+                            <input type="range" id="drift_intensity" min="0.1" max="1.0" step="0.1" value="0.7">
+                        </div>
+                    </div>
+
+                    <!-- Transient Softener -->
+                    <div class="control-group">
+                        <div class="group-header">
+                            <div class="title-with-icon">
+                                <i class="fa-solid fa-compress icon-orange"></i>
+                                <span class="group-title">瞬态平滑羽化 (AI 敲击硬度模糊)</span>
+                            </div>
+                            <label class="switch">
+                                <input type="checkbox" id="apply_transient_softener" checked>
+                                <span class="slider-round"></span>
+                            </label>
+                        </div>
+                        <p class="group-desc">用高精度包络跟踪器平滑瞬态攻击强度（Attack）。羽化过硬的AI鼓组与发音，打烂AI的刚性网格，解决时序检测问题。</p>
+                        <div class="slider-container" id="transient_softness_container">
+                            <div class="slider-labels">
+                                <span>瞬态平滑强度:</span>
+                                <span class="val-display" id="transient_softness_val">0.6</span>
+                            </div>
+                            <input type="range" id="transient_softness" min="0.1" max="1.0" step="0.05" value="0.6">
                         </div>
                     </div>
 
@@ -155,14 +175,14 @@
                     </div>
 
                     <!-- High Frequency Exciter -->
-                    <div class="control-group">
+                    <div class="control-group disabled">
                         <div class="group-header">
                             <div class="title-with-icon">
                                 <i class="fa-solid fa-music icon-yellow"></i>
                                 <span class="group-title">高频谐波激励器</span>
                             </div>
                             <label class="switch">
-                                <input type="checkbox" id="high_exciter" checked>
+                                <input type="checkbox" id="high_exciter">
                                 <span class="slider-round"></span>
                             </label>
                         </div>
@@ -170,9 +190,9 @@
                         <div class="slider-container" id="high_exciter_db_container">
                             <div class="slider-labels">
                                 <span>高频增益:</span>
-                                <span class="val-display" id="high_exciter_db_val">2.0 dB</span>
+                                <span class="val-display" id="high_exciter_db_val">2.5 dB</span>
                             </div>
-                            <input type="range" id="high_exciter_db" min="0.0" max="5.0" step="0.5" value="2.0">
+                            <input type="range" id="high_exciter_db" min="0.0" max="5.0" step="0.5" value="2.5">
                         </div>
                     </div>
 
@@ -192,9 +212,9 @@
                         <div class="slider-container" id="bass_boost_db_container">
                             <div class="slider-labels">
                                 <span>低音增益:</span>
-                                <span class="val-display" id="bass_boost_db_val">2.5 dB</span>
+                                <span class="val-display" id="bass_boost_db_val">2.0 dB</span>
                             </div>
-                            <input type="range" id="bass_boost_db" min="0.0" max="6.0" step="0.5" value="2.5">
+                            <input type="range" id="bass_boost_db" min="0.0" max="6.0" step="0.5" value="2.0">
                         </div>
                     </div>
 
@@ -220,15 +240,59 @@
                         </div>
                     </div>
 
-                    <!-- Noise Masking -->
+                    <!-- Room Reverb (JCAI V1.5 Pro) -->
                     <div class="control-group">
+                        <div class="group-header">
+                            <div class="title-with-icon">
+                                <i class="fa-solid fa-building icon-purple"></i>
+                                <span class="group-title">空间微反射模拟 (平滑 AI 边界)</span>
+                            </div>
+                            <label class="switch">
+                                <input type="checkbox" id="apply_reverb" checked>
+                                <span class="slider-round"></span>
+                            </label>
+                        </div>
+                        <p class="group-desc">注入极轻微的早期声学空间反射（Wet 仅约 4%）。听感更开阔，物理上模糊/平滑 AI 模型的 frame-block 时间块印记。</p>
+                        <div class="slider-container" id="reverb_wet_container">
+                            <div class="slider-labels">
+                                <span>微反射强度 (Wet):</span>
+                                <span class="val-display" id="reverb_wet_val">0.035</span>
+                            </div>
+                            <input type="range" id="reverb_wet" min="0.01" max="0.10" step="0.005" value="0.035">
+                        </div>
+                    </div>
+
+                    <!-- Tape Hiss (JCAI V1.5 Pro) -->
+                    <div class="control-group">
+                        <div class="group-header">
+                            <div class="title-with-icon">
+                                <i class="fa-solid fa-tape icon-blue"></i>
+                                <span class="group-title">模拟磁带底噪抖动 (覆盖 AI 空洞)</span>
+                            </div>
+                            <label class="switch">
+                                <input type="checkbox" id="apply_hiss" checked>
+                                <span class="slider-round"></span>
+                            </label>
+                        </div>
+                        <p class="group-desc">注入约 -60dB 的静态低通粉红噪声。作为声学抖动（Dither）注入，覆盖 AI 模型在安静处留留下微观数字空洞。</p>
+                        <div class="slider-container" id="hiss_level_container">
+                            <div class="slider-labels">
+                                <span>磁带噪声量:</span>
+                                <span class="val-display" id="hiss_level_val">0.0003</span>
+                            </div>
+                            <input type="range" id="hiss_level" min="0.0001" max="0.0020" step="0.0001" value="0.0003">
+                        </div>
+                    </div>
+
+                    <!-- Noise Masking -->
+                    <div class="control-group disabled">
                         <div class="group-header">
                             <div class="title-with-icon">
                                 <i class="fa-solid fa-wind icon-orange"></i>
                                 <span class="group-title">模拟底噪频谱干扰</span>
                             </div>
                             <label class="switch">
-                                <input type="checkbox" id="noise_mask" checked>
+                                <input type="checkbox" id="noise_mask">
                                 <span class="slider-round"></span>
                             </label>
                         </div>
@@ -239,6 +303,7 @@
                                 <select id="noise_type">
                                     <option value="pink">粉红噪音 (Pink)</option>
                                     <option value="white">白噪音 (White)</option>
+                                    <option value="vinyl">胶片模拟 (Vinyl Hiss & Crackle)</option>
                                 </select>
                             </div>
                         </div>
@@ -252,14 +317,14 @@
                     </div>
 
                     <!-- Double Transcoding -->
-                    <div class="control-group">
+                    <div class="control-group disabled">
                         <div class="group-header">
                             <div class="title-with-icon">
                                 <i class="fa-solid fa-arrows-spin icon-green"></i>
                                 <span class="group-title">中间件双重有损重编码</span>
                             </div>
                             <label class="switch">
-                                <input type="checkbox" id="transcode_mp3" checked>
+                                <input type="checkbox" id="transcode_mp3">
                                 <span class="slider-round"></span>
                             </label>
                         </div>
@@ -269,8 +334,9 @@
                                 <label for="mp3_bitrate">中间重编码码率:</label>
                                 <select id="mp3_bitrate">
                                     <option value="128k">128 kbps (重度破坏)</option>
-                                    <option value="192k" selected>192 kbps (标准推荐)</option>
+                                    <option value="192k">192 kbps (中度破坏)</option>
                                     <option value="256k">256 kbps (保留更多细节)</option>
+                                    <option value="320k" selected>320 kbps (最高保真/推荐过审)</option>
                                 </select>
                             </div>
                         </div>
@@ -286,11 +352,11 @@
                             <div class="selector-container">
                                 <label for="out_format">导出格式:</label>
                                 <select id="out_format">
-                                    <option value="mp3" selected>MP3</option>
-                                    <option value="wav">WAV</option>
+                                    <option value="wav" selected>WAV</option>
+                                    <option value="mp3">MP3</option>
                                 </select>
                             </div>
-                            <div class="selector-container" id="final_bitrate_container">
+                            <div class="selector-container" id="final_bitrate_container" style="opacity: 0.3; pointer-events: none;">
                                 <label for="final_bitrate">导出码率:</label>
                                 <select id="final_bitrate">
                                     <option value="320k" selected>320 kbps (最高品质)</option>

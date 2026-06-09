@@ -3,5 +3,4 @@ flask-cors
 numpy
 scipy
 pydub
-audioop-lts
-pymysql
+audioop-lts; python_version >= "3.13"

@@ -1,10 +1,10 @@
 import os
 from ftplib import FTP
 
-FTP_HOST = "101.33.253.150"
-FTP_USER = "jason"
-FTP_PASS = "gyjk20240101"
-REMOTE_DIR = "/usr/share/nginx/html/musicai"
+FTP_HOST = os.environ.get("FTP_HOST", "your.ftp.server.com")
+FTP_USER = os.environ.get("FTP_USER", "ftp_username")
+FTP_PASS = os.environ.get("FTP_PASS", "ftp_password")
+REMOTE_DIR = os.environ.get("FTP_REMOTE_DIR", "/usr/share/nginx/html/musicai")
 
 FILES_TO_UPLOAD = [
     "index.html",
@@ -15,8 +15,7 @@ FILES_TO_UPLOAD = [
     "server.py",
     "wzlogo.png",
     "requirements.txt",
-    "setup_server.py",
-    "db_config.py"
+    "setup_server.py"
 ]
 
 def main():
@@ -58,9 +57,9 @@ def main():
                 print(f"[OK] {filename} uploaded successfully.")
             else:
                 print(f"[WARNING] Local file {filename} not found, skipping.")
-                
+
         print("\n=== FTP Upload Completed Successfully ===")
-        
+
     except Exception as e:
         print(f"[ERROR] FTP transfer error: {e}")
     finally:

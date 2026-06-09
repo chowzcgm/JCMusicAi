@@ -3,13 +3,14 @@ import sys
 import time
 import paramiko
 
-# Server Connection Details
-SERVER_IP = "101.33.253.150"
-SSH_USER = "root"
-SSH_PASS = "Inweidi520"
+# Server Connection Details — configure via environment variables
+SERVER_IP = os.environ.get("DEPLOY_SERVER_IP", "your.server.ip")
+SSH_USER = os.environ.get("DEPLOY_SSH_USER", "root")
+SSH_PASS = os.environ.get("DEPLOY_SSH_PASS", "your_ssh_password")
 
 # Target Directories
-REMOTE_DIR = "/usr/share/nginx/html/musicai"
+REMOTE_DIR = os.environ.get("DEPLOY_REMOTE_DIR", "/usr/share/nginx/html/musicai")
+SITE_DOMAIN = os.environ.get("DEPLOY_SITE_DOMAIN", "example.com")
 
 # Files to upload (relative to local workspace)
 FILES_TO_UPLOAD = [
@@ -26,12 +27,12 @@ FILES_TO_UPLOAD = [
 def run_remote_command(ssh_client, cmd):
     print(f"Executing: {cmd}")
     stdin, stdout, stderr = ssh_client.exec_command(cmd)
-    
+
     # Wait for completion
     exit_status = stdout.channel.recv_exit_status()
     out = stdout.read().decode('utf-8', errors='ignore')
     err = stderr.read().decode('utf-8', errors='ignore')
-    
+
     if exit_status != 0:
         print(f"[ERROR] Command failed with exit status {exit_status}")
         if out: print(f"STDOUT: {out}")
@@ -42,8 +43,8 @@ def run_remote_command(ssh_client, cmd):
         return True, out, err
 
 def main():
-    print("=== Starting 惟泽音乐 (JCAI) Production Deployment ===")
-    
+    print("=== Starting JCMusicAi Production Deployment ===")
+
     # 1. Connect SSH
     print(f"Connecting to {SERVER_IP} via SSH...")
     ssh = paramiko.SSHClient()
@@ -54,18 +55,18 @@ def main():
     except Exception as e:
         print(f"[FAIL] SSH connection failed: {e}")
         sys.exit(1)
-        
+
     # 2. Setup SFTP
     print("Initializing SFTP client...")
     sftp = ssh.open_sftp()
     print("[OK]")
-    
+
     try:
         # 3. Detect Server OS & Install python3/pip3/ffmpeg
         print("Detecting server environment & package manager...")
         success, out, err = run_remote_command(ssh, "which apt-get")
         has_apt = success
-        
+
         print("Installing system packages (python3, pip3, ffmpeg)...")
         if has_apt:
             # Debian/Ubuntu
@@ -75,12 +76,12 @@ def main():
             # CentOS/RHEL
             run_remote_command(ssh, "yum install -y epel-release")
             run_remote_command(ssh, "yum install -y python3 python3-pip ffmpeg")
-            
+
         # 4. Create Remote Directories
         print(f"Creating remote directory structure: {REMOTE_DIR}...")
         run_remote_command(ssh, f"mkdir -p {REMOTE_DIR}/uploads {REMOTE_DIR}/processed")
         run_remote_command(ssh, f"chmod -R 777 {REMOTE_DIR}/uploads {REMOTE_DIR}/processed")
-        
+
         # 5. Upload files
         print("Uploading project files...")
         local_dir = os.path.dirname(os.path.abspath(__file__))
@@ -92,32 +93,35 @@ def main():
                 sftp.put(local_path, remote_path)
             else:
                 print(f"[WARNING] Local file {filename} not found, skipping.")
-                
+
         # 6. Generate Production db_config.py on Server
         print("Generating production database configuration...")
-        prod_db_config = """# Production MySQL Database Config
-DB_HOST = '127.0.0.1'
-DB_USER = 'jcmusicaisql'
-DB_PASSWORD = 'Jcmusicaisql'
-DB_NAME = 'jcmusicaisql'
+        db_host = os.environ.get("DB_HOST", "127.0.0.1")
+        db_user = os.environ.get("DB_USER", "musicai_user")
+        db_pass = os.environ.get("DB_PASSWORD", "change_me")
+        db_name = os.environ.get("DB_NAME", "musicai")
+
+        prod_db_config = f"""# Production MySQL Database Config
+DB_HOST = '{db_host}'
+DB_USER = '{db_user}'
+DB_PASSWORD = '{db_pass}'
+DB_NAME = '{db_name}'
 """
         db_config_path = f"{REMOTE_DIR}/db_config.py"
         with sftp.open(db_config_path, "w") as f:
             f.write(prod_db_config)
         print("[OK] db_config.py generated on server.")
-        
+
         # 7. Install Python Requirements on Server
         print("Installing Python dependencies on server...")
-        # Use python3 -m pip to bypass path issues
         run_remote_command(ssh, f"python3 -m pip install --upgrade pip")
         run_remote_command(ssh, f"python3 -m pip install -r {REMOTE_DIR}/requirements.txt")
-        
+
         # 8. Configure Nginx Reverse Proxy
-        print("Searching for Nginx configurations for www.busou.net...")
-        success, out, err = run_remote_command(ssh, "grep -rl 'www.busou.net' /etc/nginx/")
+        print(f"Searching for Nginx configurations for {SITE_DOMAIN}...")
+        success, out, err = run_remote_command(ssh, f"grep -rl '{SITE_DOMAIN}' /etc/nginx/")
         if not success or not out.strip():
-            print("[WARNING] Could not find Nginx configuration file for 'www.busou.net'. Trying default locations.")
-            # Fallback to standard location or default site
+            print(f"[WARNING] Could not find Nginx configuration file for '{SITE_DOMAIN}'. Trying default locations.")
             nginx_configs = ["/etc/nginx/sites-enabled/default", "/etc/nginx/nginx.conf", "/etc/nginx/conf.d/default.conf"]
             config_file = None
             for path in nginx_configs:
@@ -126,69 +130,55 @@ DB_NAME = 'jcmusicaisql'
                     config_file = path
                     break
         else:
-            config_file = out.strip().split('\n')[0] # pick first match
-            
+            config_file = out.strip().split('\n')[0]
+
         if config_file:
             print(f"[OK] Found Nginx config file to modify: {config_file}")
-            
-            # Read remote config file
+
             with sftp.open(config_file, "r") as f:
                 nginx_content = f.read().decode('utf-8', errors='ignore')
-                
-            # Check if proxy is already configured
+
             if "/musicai/api/" in nginx_content:
                 print("[INFO] Nginx proxy block for /musicai/api/ already exists. Skipping injection.")
             else:
-                # We inject location blocks before the closing brace of the main server block
-                # First let's check where the server block ends. Since parsing nginx can be complex,
-                # we search for server_name .*busou.net and find the next locations.
-                # A simple and very robust regex/string injection:
-                # We search for "server_name" or "server {" and inject our locations inside
-                # Let's locate 'server {' or 'server_name' and inject inside the server block
-                location_blocks = """
-    # 惟泽音乐 JCAI 静态文件目录隔离
-    location /musicai {
+                location_blocks = f"""
+    # JCMusicAi static files
+    location /musicai {{
         root /usr/share/nginx/html;
         index index.html;
-    }
+    }}
 
-    # 惟泽音乐 JCAI API 隔离反向代理
-    location /musicai/api/ {
+    # JCMusicAi API reverse proxy
+    location /musicai/api/ {{
         proxy_pass http://127.0.0.1:5000/api/;
         proxy_set_header Host $host;
         proxy_set_header X-Real-IP $remote_addr;
         proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
         proxy_set_header X-Forwarded-Proto $scheme;
         client_max_body_size 50M;
-    }
+    }}
 """
-                # Find the server_name or server block for injection
-                # We look for a line containing www.busou.net and inject right after it, inside the server block
                 lines = nginx_content.split('\n')
                 injected = False
                 for idx, line in enumerate(lines):
-                    if "server_name" in line and "busou.net" in line:
-                        # Inject right after server_name
+                    if "server_name" in line and SITE_DOMAIN in line:
                         lines.insert(idx + 1, location_blocks)
                         injected = True
                         break
-                
+
                 if not injected:
-                    # Fallback: find first 'server {' or inject in typical place
                     for idx, line in enumerate(lines):
                         if "server {" in line:
                             lines.insert(idx + 1, location_blocks)
                             injected = True
                             break
-                            
+
                 if injected:
                     new_content = '\n'.join(lines)
-                    # Write back config
                     with sftp.open(config_file, "w") as f:
                         f.write(new_content)
                     print("[OK] Nginx location blocks injected successfully.")
-                    
-                    # Test Nginx and reload
+
                     print("Testing and reloading Nginx...")
                     success, _, _ = run_remote_command(ssh, "nginx -t")
                     if success:
@@ -202,16 +192,16 @@ DB_NAME = 'jcmusicaisql'
                     print("[ERROR] Could not find insertion point in Nginx config.")
         else:
             print("[ERROR] Nginx configuration file not found, Nginx proxy setup skipped.")
-            
+
         # 9. Create Systemd Service File
         print("Configuring systemd service for Flask backend...")
-        service_content = """[Unit]
-Description=MusicAI Bypass Processor Flask Backend
+        service_content = f"""[Unit]
+Description=JCMusicAi Flask Backend
 After=network.target
 
 [Service]
 User=root
-WorkingDirectory=/usr/share/nginx/html/musicai
+WorkingDirectory={REMOTE_DIR}
 ExecStart=/usr/bin/python3 server.py
 Restart=always
 Environment=PYTHONUNBUFFERED=1
@@ -223,14 +213,13 @@ WantedBy=multi-user.target
         with sftp.open(service_path, "w") as f:
             f.write(service_content)
         print("[OK] systemd service file created.")
-        
+
         # 10. Reload systemd and start service
         print("Starting and enabling musicai systemd service...")
         run_remote_command(ssh, "systemctl daemon-reload")
         run_remote_command(ssh, "systemctl enable musicai")
         run_remote_command(ssh, "systemctl restart musicai")
-        
-        # Wait a moment and check status
+
         time.sleep(2)
         print("Checking Flask service status...")
         success, out, err = run_remote_command(ssh, "systemctl status musicai --no-pager")
@@ -239,10 +228,10 @@ WantedBy=multi-user.target
         else:
             print("[WARNING] Flask service is not active. Checking systemd logs:")
             run_remote_command(ssh, "journalctl -u musicai -n 20 --no-pager")
-            
+
         print("\n=== Deployment Completed Successfully ===")
-        print("Your application is live at: https://www.busou.net/musicai")
-        
+        print(f"Your application is live at: https://{SITE_DOMAIN}/musicai")
+
     except Exception as e:
         print(f"\n[CRITICAL ERROR] Deployment crashed: {e}")
         import traceback

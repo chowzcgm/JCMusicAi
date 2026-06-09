@@ -1,4 +1,14 @@
 document.addEventListener('DOMContentLoaded', () => {
+    // API Base Resolution for local vs production
+    const getApiBase = () => {
+        const host = window.location.hostname;
+        if (host === 'localhost' || host === '127.0.0.1' || host.startsWith('192.168.') || host.startsWith('10.') || host.startsWith('172.')) {
+            return 'api/';
+        }
+        return '/musicai/api/';
+    };
+    const apiBase = getApiBase();
+
     // Elements
     const dropZone = document.getElementById('drop_zone');
     const fileInput = document.getElementById('file_input');
@@ -7,6 +17,7 @@ document.addEventListener('DOMContentLoaded', () => {
     const songSizeDisplay = document.getElementById('current_song_size');
     const processBtn = document.getElementById('process_btn');
     const resetBtn = document.getElementById('reset_btn');
+    const resetParamsBtn = document.getElementById('reset_params_btn');
     
     // Waveform Elements
     const playOriginalBtn = document.getElementById('play_original_btn');
@@ -46,6 +57,13 @@ document.addEventListener('DOMContentLoaded', () => {
             value: document.getElementById('drift_intensity_val'),
             suffix: ''
         },
+        apply_transient_softener: {
+            toggle: document.getElementById('apply_transient_softener'),
+            container: document.getElementById('transient_softness_container'),
+            slider: document.getElementById('transient_softness'),
+            value: document.getElementById('transient_softness_val'),
+            suffix: ''
+        },
         gain_humanizer: {
             toggle: document.getElementById('gain_humanizer'),
             container: document.getElementById('gain_intensity_container'),
@@ -79,6 +97,20 @@ document.addEventListener('DOMContentLoaded', () => {
             container: document.getElementById('stereo_width_container'),
             slider: document.getElementById('stereo_width'),
             value: document.getElementById('stereo_width_val'),
+            suffix: ''
+        },
+        apply_reverb: {
+            toggle: document.getElementById('apply_reverb'),
+            container: document.getElementById('reverb_wet_container'),
+            slider: document.getElementById('reverb_wet'),
+            value: document.getElementById('reverb_wet_val'),
+            suffix: ''
+        },
+        apply_hiss: {
+            toggle: document.getElementById('apply_hiss'),
+            container: document.getElementById('hiss_level_container'),
+            slider: document.getElementById('hiss_level'),
+            value: document.getElementById('hiss_level_val'),
             suffix: ''
         },
         noise_mask: {
@@ -393,7 +425,7 @@ document.addEventListener('DOMContentLoaded', () => {
         const formData = new FormData();
         formData.append('file', file);
         
-        fetch('api/upload', {
+        fetch(apiBase + 'upload', {
             method: 'POST',
             body: formData
         })
@@ -457,15 +489,16 @@ document.addEventListener('DOMContentLoaded', () => {
         const processSteps = [
             "正在加载音频数据并生成频谱波形...",
             "正在通过4阶巴特沃斯高通滤波器移除AI次低频畸变...",
-            "正在通过6阶巴特沃斯低通滤波器净化AI高频水印与指纹...",
-            "正在对相位载体实施非规则化调制，打碎Suno/Udio数字指纹...",
-            "正在对声场时序施加Wow-Flutter带速抖动，打破神经网络对齐...",
-            "正在模拟双极管饱和激励，为人声注入谐波以转换真人听感...",
-            "正在合并次低频多频段混音，增强808和低音温暖度...",
-            "正在拓宽中高频Side声道声场，增强发行级母带立体声度...",
-            "正在执行中间件MP3双重转码，破坏隐蔽性相位嵌入水印...",
-            "正在封装合并音轨并清除Forensic源数据标签...",
-            "正在导出高码率净化音频..."
+            "正在通过高精度包络跟踪进行瞬态羽化平移，平滑硬质敲击感...",
+            "正在对相位载体实施双通道非均匀平移，打碎Suno/Udio数字指纹...",
+            "正在对声场施加非均匀Wow-Flutter带速微调，打破神经网络时序对齐...",
+            "正在应用非对称电子管温暖饱和模拟，重构真人谐波质感...",
+            "正在部署 5 频段独立双通道动态 sweep EQ 以擦除 Mel 谱指纹...",
+            "正在通过智能空间脉冲卷积微调早期反射以模糊 AI 时间边界...",
+            "正在添加模拟磁带底噪抖动以覆盖微观数字空洞...",
+            "正在拓宽中高频 Side 声道声场，增强发行级母带立体声度...",
+            "正在封装合并音轨并清除 Forensic 源数据与 forensic 标签...",
+            "正在导出高码率无水印净化音频..."
         ];
         
         let stepIdx = 0;
@@ -489,6 +522,9 @@ document.addEventListener('DOMContentLoaded', () => {
             temporal_drift: controls.temporal_drift.toggle.checked,
             drift_intensity: controls.temporal_drift.toggle.checked ? controls.temporal_drift.slider.value : 0.0,
             
+            apply_transient_softener: controls.apply_transient_softener.toggle.checked,
+            transient_softness: controls.apply_transient_softener.toggle.checked ? controls.apply_transient_softener.slider.value : 0.0,
+            
             gain_humanizer: controls.gain_humanizer.toggle.checked,
             gain_intensity: controls.gain_humanizer.toggle.checked ? controls.gain_humanizer.slider.value : 0.0,
             
@@ -509,13 +545,19 @@ document.addEventListener('DOMContentLoaded', () => {
             noise_type: controls.noise_mask.toggle.checked ? controls.noise_mask.select.value : 'pink',
             
             transcode_mp3: controls.transcode_mp3.toggle.checked,
-            mp3_bitrate: controls.transcode_mp3.toggle.checked ? controls.transcode_mp3.select.value : '192k',
+            mp3_bitrate: controls.transcode_mp3.toggle.checked ? controls.transcode_mp3.select.value : '320k',
+            
+            apply_reverb: controls.apply_reverb.toggle.checked,
+            reverb_wet: controls.apply_reverb.toggle.checked ? controls.apply_reverb.slider.value : 0.0,
+            
+            apply_hiss: controls.apply_hiss.toggle.checked,
+            hiss_level: controls.apply_hiss.toggle.checked ? controls.apply_hiss.slider.value : 0.0,
             
             out_format: outFormatSelect.value,
             final_bitrate: finalBitrateSelect.value
         };
 
-        fetch('api/process', {
+        fetch(apiBase + 'process', {
             method: 'POST',
             headers: {
                 'Content-Type': 'application/json'
@@ -575,6 +617,52 @@ document.addEventListener('DOMContentLoaded', () => {
         fileInput.value = '';
     };
 
+    // Reset Core parameters to default values
+    if (resetParamsBtn) {
+        resetParamsBtn.onclick = () => {
+            const defaults = {
+                watermark_eraser: { checked: true, value: '0.7' },
+                speed_shift: { value: '1.015' },
+                temporal_drift: { checked: true, value: '0.7' },
+                apply_transient_softener: { checked: true, value: '0.6' },
+                gain_humanizer: { checked: true, value: '0.6' },
+                singer_humanizer: { checked: true, value: '1.3' },
+                high_exciter: { checked: false, value: '2.5' },
+                bass_booster: { checked: true, value: '2.0' },
+                stereo_widener: { checked: true, value: '1.25' },
+                apply_reverb: { checked: true, value: '0.035' },
+                apply_hiss: { checked: true, value: '0.0003' },
+                noise_mask: { checked: false, value: '0.002', select: 'pink' },
+                transcode_mp3: { checked: false, select: '320k' }
+            };
+
+            Object.keys(defaults).forEach(key => {
+                const group = controls[key];
+                const def = defaults[key];
+                
+                if (group) {
+                    if (group.toggle && 'checked' in def) {
+                        group.toggle.checked = def.checked;
+                        group.toggle.dispatchEvent(new Event('change'));
+                    }
+                    if (group.slider && 'value' in def) {
+                        group.slider.value = def.value;
+                        group.slider.dispatchEvent(new Event('input'));
+                    }
+                    if (group.select && 'select' in def) {
+                        group.select.value = def.select;
+                        group.select.dispatchEvent(new Event('change'));
+                    }
+                }
+            });
+
+            // Reset output format & final bitrate
+            outFormatSelect.value = 'wav';
+            outFormatSelect.dispatchEvent(new Event('change'));
+            finalBitrateSelect.value = '320k';
+        };
+    }
+
     // 5. Helper Functions
     function formatTime(seconds) {
         const minutes = Math.floor(seconds / 60);
@@ -582,43 +670,6 @@ document.addEventListener('DOMContentLoaded', () => {
         return `${minutes}:${secs < 10 ? '0' : ''}${secs}`;
     }
 
-    // 6. User Session and Logout Management
-    function checkUserSession() {
-        fetch('api/current_user')
-        .then(res => {
-            if (!res.ok) {
-                window.location.href = 'login.html';
-                throw new Error('Unauthorized');
-            }
-            return res.json();
-        })
-        .then(data => {
-            if (data.logged_in && data.username) {
-                const usernameEl = document.getElementById('logged_username');
-                if (usernameEl) usernameEl.textContent = data.username;
-            }
-        })
-        .catch(err => {
-            console.error('Session check failed:', err);
-        });
-    }
-
-    const logoutBtn = document.getElementById('logout_btn');
-    if (logoutBtn) {
-        logoutBtn.onclick = () => {
-            if (confirm('确定要退出登录吗？')) {
-                fetch('api/logout', { method: 'POST' })
-                .then(() => {
-                    window.location.href = 'login.html';
-                })
-                .catch(err => {
-                    alert('退出登录失败，请重试');
-                });
-            }
-        };
-    }
-
     // Start setup
     setupControls();
-    checkUserSession();
 });

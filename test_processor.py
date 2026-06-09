@@ -51,7 +51,7 @@ def run_tests():
             'stereo_width': 1.3,
             'noise_mask': True,
             'noise_volume': 0.003,
-            'noise_type': 'pink',
+            'noise_type': 'vinyl',
             'transcode_mp3': True,
             'mp3_bitrate': '192k',
             'out_format': 'mp3',
